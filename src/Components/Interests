@@ -1,0 +1,123 @@
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+
+const Interests = () => {
+  const [interests, setInterests] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
+
+  useEffect(() => {
+    fetchInterests();
+  }, [statusFilter]);
+
+  const fetchInterests = () => {
+    axios
+      .get(`http://localhost:5000/api/admin/interests?status=${statusFilter}`)
+      .then((res) => setInterests(res.data))
+      .catch((err) => console.error(err));
+  };
+
+  const handleUpdate = async (id, status) => {
+    if (
+      window.confirm(
+        `Are you sure you want to mark this interest as ${status.toUpperCase()}?`
+      )
+    ) {
+      await axios.put(`http://localhost:5000/api/admin/interests/${id}`, { status });
+      fetchInterests();
+    }
+  };
+
+  return (
+    <div className="dashboard-container">
+      <h1>Manage Interests</h1>
+
+      {/* Filter */}
+      <div style={{ marginBottom: "20px", textAlign: "center" }}>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="edit-input"
+          style={{ width: "200px", padding: "6px" }}
+        >
+          <option value="">All</option>
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+          <option value="denied">Denied</option>
+        </select>
+      </div>
+
+      <table className="dashboard-table">
+        <thead>
+          <tr>
+            <th>From</th>
+            <th>To</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {interests.length > 0 ? (
+            interests.map((i) => (
+              <tr key={i._id}>
+                {/* From user */}
+                <td style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  {i.interestFrom?.image ? (
+                    <img
+                      src={i.interestFrom.image}
+                      alt={i.interestFrom.name}
+                      style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <span>No Image</span>
+                  )}
+                  <span>{i.interestFrom?.name || "N/A"}</span>
+                </td>
+
+                {/* To user */}
+                <td style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  {i.interestTo?.image ? (
+                    <img
+                      src={i.interestTo.image}
+                      alt={i.interestTo.name}
+                      style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <span>No Image</span>
+                  )}
+                  <span>{i.interestTo?.name || "N/A"}</span>
+                </td>
+
+                {/* Status */}
+                <td>
+                  <span className={`status ${i.status}`}>{i.status.toUpperCase()}</span>
+                </td>
+
+                {/* Actions */}
+                <td>
+                  {i.status !== "accepted" && (
+                    <button className="btn accept" onClick={() => handleUpdate(i._id, "accepted")}>
+                      Accept
+                    </button>
+                  )}
+                  {i.status !== "denied" && (
+                    <button className="btn deny" onClick={() => handleUpdate(i._id, "denied")}>
+                      Deny
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan="4" style={{ textAlign: "center" }}>
+                No interests found
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+export default Interests;
